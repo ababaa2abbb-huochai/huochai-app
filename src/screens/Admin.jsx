@@ -5,7 +5,7 @@ import { twStamp } from '../lib/text.js';
 const STATUS = { active: '使用中', pending: '等待核准', paused: '暫停接案' };
 const ACTIONS = {
   ignite: '點燃火柴', cancel: '取消班', update_case: '修改案件', set_day_options: '調整人手', add_people: '加人',
-  move_day: '改日期', add_day: '加一天', remove_day: '刪除一天', replace: '代班替換', extinguish: '熄滅火柴',
+  move_day: '改日期', add_day: '加一天', remove_day: '刪除一天', replace: '代班替換', remove_person: '移除夥伴', replace_with_guest: '換成鄰家女孩', extinguish: '熄滅火柴',
   time_change_declined: '無法配合新時間', add_member: '新增夥伴', set_member: '修改夥伴',
 };
 

@@ -524,3 +524,76 @@ test('開工：還沒回覆的邀請自動關閉並通知，記下缺幾人', as
   await t.as('長苓');
   await expectError(t.rpc('respond_invite', a.id, true), 'invite_closed:withdrawn');
 });
+
+test('成案後臨時有人不能來：移除並照順位補位', async () => {
+  const t = await team();
+  const { did } = await igniteBasic(t);
+  for (const n of ['長苓', '丹哥']) {
+    const [a] = await t.q(`select id from assignments where case_day_id = $1 and member_id = $2`, [did, t.ids[n]]);
+    await t.as(n);
+    await t.rpc('respond_invite', a.id, true);
+  }
+  await t.as('蘿蔔');
+  assert.deepEqual(await t.states(did), { 長苓: 'confirmed', 丹哥: 'confirmed', 小薇: 'queued', Kiwi: 'queued', 守宜: 'queued' });
+  const [a] = await t.q(`select id from assignments where case_day_id = $1 and member_id = $2`, [did, t.ids['長苓']]);
+  await t.rpc('remove_person', a.id, true);
+  assert.deepEqual(await t.states(did), { 長苓: 'released', 丹哥: 'confirmed', 小薇: 'invited', Kiwi: 'queued', 守宜: 'queued' });
+  assert.equal((await t.notes('長苓', 'removed')).length, 1);
+  assert.equal((await t.notes('小薇', 'invite')).length, 1);
+  // 沒有留下取消紀錄
+  const rows = await t.q(`select cancel_reason from assignments where id = $1`, [a.id]);
+  assert.equal(rows[0].cancel_reason, null);
+});
+
+test('移除夥伴但不自動邀請，改自己加鄰家女孩', async () => {
+  const t = await team();
+  const { did } = await igniteBasic(t);
+  for (const n of ['長苓', '丹哥']) {
+    const [a] = await t.q(`select id from assignments where case_day_id = $1 and member_id = $2`, [did, t.ids[n]]);
+    await t.as(n);
+    await t.rpc('respond_invite', a.id, true);
+  }
+  await t.as('蘿蔔');
+  const [a] = await t.q(`select id from assignments where case_day_id = $1 and member_id = $2`, [did, t.ids['丹哥']]);
+  await t.rpc('remove_person', a.id, false);
+  assert.deepEqual(await t.states(did), { 長苓: 'confirmed', 丹哥: 'released', 小薇: 'queued', Kiwi: 'queued', 守宜: 'queued' });
+  assert.equal((await t.notes('小薇', 'invite')).length, 0);
+  const gid = await t.rpc('add_guest', did, '小美', 300);
+  assert.ok(gid);
+});
+
+test('移除邀請中或候補的人；只有主整本人能移除', async () => {
+  const t = await team();
+  const { did } = await igniteBasic(t);
+  const [inv] = await t.q(`select id from assignments where case_day_id = $1 and member_id = $2`, [did, t.ids['長苓']]);
+  const [que] = await t.q(`select id from assignments where case_day_id = $1 and member_id = $2`, [did, t.ids['守宜']]);
+  await t.as('丹哥');
+  await expectError(t.rpc('remove_person', inv.id, true), 'not_owner');
+  await t.as('蘿蔔');
+  await t.rpc('remove_person', que.id, true);
+  await t.rpc('remove_person', inv.id, true);
+  const s = await t.states(did);
+  assert.equal(s['守宜'], 'withdrawn');
+  assert.equal(s['長苓'], 'withdrawn');
+  assert.equal(s['小薇'], 'invited', '空缺照順位補上');
+  assert.equal((await t.notes('守宜', 'removed')).length, 0, '還沒被邀請的候補不通知');
+  assert.equal((await t.notes('長苓', 'removed')).length, 1);
+  await expectError(t.rpc('remove_person', inv.id, true), 'cannot_remove');
+});
+
+test('把已確認的夥伴換成鄰家女孩：不補位、不留取消紀錄', async () => {
+  const t = await team();
+  await t.as('蘿蔔');
+  const cid = await t.rpc('ignite', { area: '中山區', job_type: '打包',
+    days: [{ day: '2026-11-17', need: 2, self_on: true, people: [t.person('長苓', 250, true), t.person('丹哥')] }] });
+  const did = await t.dayId(cid, '2026-11-17');
+  const [a] = await t.q(`select id from assignments where case_day_id = $1 and member_id = $2`, [did, t.ids['長苓']]);
+  const gid = await t.rpc('replace_with_guest', a.id, '小美', 280);
+  assert.ok(gid);
+  assert.deepEqual(await t.states(did), { 長苓: 'replaced', 丹哥: 'queued' });
+  assert.equal((await t.notes('長苓', 'replaced_out'))[0].payload.new_member_name, '小美');
+  assert.equal((await t.notes('丹哥', 'invite')).length, 0);
+  const [g] = await t.q(`select guest_name, state, rank from assignments where id = $1`, [gid]);
+  assert.deepEqual([g.guest_name, g.state, g.rank], ['小美', 'confirmed', 1]);
+  await expectError(t.rpc('replace_with_guest', a.id, '小華', null), 'not_confirmed');
+});

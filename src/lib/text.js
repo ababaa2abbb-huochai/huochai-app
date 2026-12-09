@@ -133,6 +133,7 @@ export function noteText(n) {
     case 'case_cancelled': return `${p.owner_name} ${when}的案子取消了`;
     case 'time_change': return `${p.owner_name} ${when}的時間改成 ${p.start_time}–${p.end_time}，請回覆`;
     case 'case_updated': return `${p.owner_name} ${when}的案子資料更新了`;
+    case 'removed': return `${p.owner_name} ${when}的班已調整，你這天不用出班了`;
     case 'replaced_out': return `${p.owner_name} ${when}的班已由 ${p.new_member_name} 代班`;
     case 'replaced_in': return `你代替 ${p.old_member_name} 出 ${p.owner_name} ${when}的班`;
     case 'day_before': return `明天 ${when}有班：${p.owner_name}・${p.area}・${p.start_time}`;
@@ -154,7 +155,7 @@ export function noteText(n) {
 }
 
 export function noteTarget(kind) {
-  if (['invite', 'direct_added', 'closed_full', 'withdrawn', 'released', 'moved', 'case_cancelled',
+  if (['invite', 'direct_added', 'closed_full', 'withdrawn', 'released', 'removed', 'moved', 'case_cancelled',
     'time_change', 'case_updated', 'replaced_out', 'replaced_in', 'day_before', 'day_started'].includes(kind)) return 'shifts';
   if (kind === 'fill_reminder') return 'avail';
   return 'cases';

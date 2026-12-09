@@ -3,7 +3,7 @@
 import { json, admin, linePush } from '../_shared/util.ts';
 
 const LIFF_URL = `https://liff.line.me/${Deno.env.get('LIFF_ID')}`;
-const PUSH_KINDS = new Set((Deno.env.get('LINE_PUSH_KINDS') ?? 'invite,time_change,short_staffed,case_cancelled,released,moved,replaced_out,replaced_in').split(','));
+const PUSH_KINDS = new Set((Deno.env.get('LINE_PUSH_KINDS') ?? 'invite,time_change,short_staffed,case_cancelled,released,removed,moved,replaced_out,replaced_in').split(','));
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
 
 function mdw(day: string) {
@@ -82,6 +82,9 @@ function scheduleMessage(kind: string, p: Record<string, any>) {
       break;
     case 'released':
       text = `${caseLabel(p)}${p.reason === 'day_removed' ? '這一天取消了' : '減少人手'}，你的班已釋出，這天不用出班。`;
+      break;
+    case 'removed':
+      text = `${caseLabel(p)}的班已調整，你這天不用出班了。`;
       break;
     case 'moved':
       text = `${p.owner_name} 的案子改期了（原本 ${mdw(p.day)}・${p.area}），原本的班已釋出。新日期會另外邀請你確認。`;

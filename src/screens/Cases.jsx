@@ -8,7 +8,7 @@ const CLOSED_TEXT = {
   cancelled: '取消', released: '已釋出', replaced: '已代班',
 };
 const RELEASE_TEXT = {
-  started: '已開工', guest_removed: '已移除',
+  started: '已開工', guest_removed: '已移除', removed: '火柴已移除',
   need_reduced: '減少人數', moved: '改期', day_removed: '刪除這天', extinguished: '熄滅', time_change: '無法配合新時間', replaced: '代班',
 };
 
@@ -148,6 +148,7 @@ function CaseDetail({ c }) {
                 <PersonRow a={a} d={d} now={now} extinct={extinct} busy={busy}
                   onDirect={() => run('make_direct', { p_assignment: a.id }, `${a.name} 已直接加入`)}
                   onReplace={() => setSheet({ kind: 'replace', a })}
+                  onRemove={() => setSheet({ kind: 'remove', a })}
                   onRemoveGuest={async () => {
                     if (await ask(`把鄰家女孩 ${a.name} 從這天移除？系統會照順位補位。`, '移除')) {
                       run('remove_guest', { p_assignment: a.id }, `已移除 ${a.name}`);
@@ -197,6 +198,7 @@ function CaseDetail({ c }) {
       {sheet?.kind === 'add' && <AddPeopleSheet d={d} onClose={() => setSheet(null)} />}
       {sheet?.kind === 'guest' && <GuestSheet d={d} onClose={() => setSheet(null)} />}
       {sheet?.kind === 'replace' && <ReplaceSheet a={sheet.a} d={d} onClose={() => setSheet(null)} />}
+      {sheet?.kind === 'remove' && <RemoveSheet a={sheet.a} d={d} onClose={() => setSheet(null)} />}
       {sheet?.kind === 'edit' && <EditSheet c={c} d={d} onClose={() => setSheet(null)} onDay={setActive} />}
       {sheet?.kind === 'text' && (
         <Sheet title="布達訊息" onClose={() => setSheet(null)}>
@@ -217,7 +219,7 @@ function CaseDetail({ c }) {
   );
 }
 
-function PersonRow({ a, now, extinct, busy, onDirect, onReplace, onMove, onRemoveGuest }) {
+function PersonRow({ a, now, extinct, busy, onDirect, onReplace, onRemove, onMove, onRemoveGuest }) {
   if (a.guest) {
     const gone = a.state !== 'confirmed';
     return (
@@ -268,6 +270,7 @@ function PersonRow({ a, now, extinct, busy, onDirect, onReplace, onMove, onRemov
         </div>
       )}
       {a.state === 'confirmed' && !extinct && <button class="btn sm" onClick={onReplace}>替換</button>}
+      {['confirmed', 'invited', 'queued'].includes(a.state) && !extinct && <button class="btn sm danger" disabled={busy} onClick={onRemove}>移除</button>}
       {a.state === 'confirmed' && <span class="chip dark">已確認</span>}
       {a.state === 'invited' && <span class="chip ember">邀請中</span>}
       {a.state === 'queued' && <span class="chip line">候補</span>}
@@ -352,30 +355,79 @@ function AddPeopleSheet({ d, onClose }) {
 
 function ReplaceSheet({ a, d, onClose }) {
   const cands = usePeople(d);
+  const [mode, setMode] = useState('member');
   const [pick, setPick] = useState(null);
   const [wage, setWage] = useState('');
+  const [guest, setGuest] = useState('');
+  const [guestWage, setGuestWage] = useState('');
   const [run, busy] = useAction();
   const open = (cands || []).filter((c) => !c.busy_with && c.in_case !== 'confirmed' && c.id !== a.member_id);
   return (
     <Sheet title={`誰幫 ${a.name} 代班？`} onClose={onClose}>
-      <p class="note">位子直接交接給代班的人，不會觸發補位，{a.name} 也不會留下取消紀錄。兩人都會收到通知。</p>
-      {!cands ? <p class="note">讀取中…</p> : (
-        <div class="row" style="flex-wrap:wrap;gap:8px">
-          {open.map((c) => (
-            <button class="btn sm" aria-pressed={pick?.id === c.id ? 'true' : 'false'}
-              style={pick?.id === c.id ? 'background:var(--ink);color:#fff;border-color:var(--ink)' : ''}
-              onClick={() => { setPick(c); setWage(String(c.last_wage || a.wage || '')); }}>{c.name}</button>
-          ))}
-        </div>
+      <p class="note">位子直接交接給代班的人，不會觸發補位，{a.name} 也不會留下取消紀錄。{a.name} 會收到通知。</p>
+      <div class="seg">
+        <button type="button" aria-pressed={mode === 'member' ? 'true' : 'false'} onClick={() => setMode('member')}>團隊夥伴</button>
+        <button type="button" aria-pressed={mode === 'guest' ? 'true' : 'false'} onClick={() => setMode('guest')}>鄰家女孩</button>
+      </div>
+      {mode === 'member' ? (
+        <>
+          {!cands ? <p class="note">讀取中…</p> : (
+            <div class="row" style="flex-wrap:wrap;gap:8px">
+              {open.map((c) => (
+                <button class="btn sm" aria-pressed={pick?.id === c.id ? 'true' : 'false'}
+                  style={pick?.id === c.id ? 'background:var(--ink);color:#fff;border-color:var(--ink)' : ''}
+                  onClick={() => { setPick(c); setWage(String(c.last_wage || a.wage || '')); }}>{c.name}</button>
+              ))}
+            </div>
+          )}
+          {pick && (
+            <label class="field">{pick.name} 的時薪
+              <input class="input" inputMode="numeric" value={wage} onInput={(e) => setWage(e.currentTarget.value.replace(/\D/g, ''))} />
+            </label>
+          )}
+          <button class="btn primary block" disabled={!pick || !wage || busy} onClick={async () => {
+            if (await run('replace_member', { p_assignment: a.id, p_new_member: pick.id, p_wage: Number(wage) }, `已由 ${pick.name} 代班`)) onClose();
+          }}>{pick ? `換成 ${pick.name}` : '選一位代班的人'}</button>
+        </>
+      ) : (
+        <>
+          <p class="note">鄰家女孩是你自己找來、團隊以外的人，不需要帳號，也不會收到通知。</p>
+          <label class="field">名字
+            <input class="input" value={guest} placeholder="例：小美" onInput={(e) => setGuest(e.currentTarget.value)} />
+          </label>
+          <label class="field">時薪（選填，只有你和管理者看得到）
+            <input class="input" inputMode="numeric" value={guestWage} onInput={(e) => setGuestWage(e.currentTarget.value.replace(/\D/g, ''))} />
+          </label>
+          <button class="btn primary block" disabled={!guest.trim() || busy} onClick={async () => {
+            if (await run('replace_with_guest', { p_assignment: a.id, p_name: guest.trim(), p_wage: guestWage ? Number(guestWage) : null },
+              `已由 ${guest.trim()} 代班`)) onClose();
+          }}>{guest.trim() ? `換成 ${guest.trim()}` : '輸入鄰家女孩的名字'}</button>
+        </>
       )}
-      {pick && (
-        <label class="field">{pick.name} 的時薪
-          <input class="input" inputMode="numeric" value={wage} onInput={(e) => setWage(e.currentTarget.value.replace(/\D/g, ''))} />
-        </label>
+    </Sheet>
+  );
+}
+
+function RemoveSheet({ a, d, onClose }) {
+  const [run, busy] = useAction();
+  const confirmed = a.state === 'confirmed';
+  const go = async (p_refill, msg) => {
+    if (await run('remove_person', { p_assignment: a.id, p_refill }, msg)) onClose();
+  };
+  return (
+    <Sheet title={`把 ${a.name} 從 ${mdw(d.day)} 移除？`} onClose={onClose}>
+      {confirmed
+        ? <p class="note">{a.name} 會收到通知，這天不用出班。空出來的位子可以照順位邀請下一位，也可以由你自己處理（例如加鄰家女孩）。</p>
+        : <p class="note">{a.name} 會從這天的順位拿掉{a.state === 'invited' ? '，已發出的邀請也會撤回' : ''}。</p>}
+      {confirmed ? (
+        <>
+          <button class="btn danger block" disabled={busy} onClick={() => go(true, `已移除 ${a.name}，照順位補位`)}>移除，並照順位邀請下一位</button>
+          <button class="btn danger block" disabled={busy} onClick={() => go(false, `已移除 ${a.name}，位子由你自己處理`)}>移除，不自動邀請</button>
+        </>
+      ) : (
+        <button class="btn danger block" disabled={busy} onClick={() => go(true, `已移除 ${a.name}`)}>移除</button>
       )}
-      <button class="btn primary block" disabled={!pick || !wage || busy} onClick={async () => {
-        if (await run('replace_member', { p_assignment: a.id, p_new_member: pick.id, p_wage: Number(wage) }, `已由 ${pick.name} 代班`)) onClose();
-      }}>{pick ? `換成 ${pick.name}` : '選一位代班的人'}</button>
+      <button class="btn" onClick={onClose}>先不要</button>
     </Sheet>
   );
 }
