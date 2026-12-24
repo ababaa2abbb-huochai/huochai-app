@@ -53,12 +53,12 @@ export function App({ api }) {
   }, []);
 
   if (!me) {
-    return <div class="loading"><Flame size={36} color="#C2410C" />正在載入…</div>;
+    return <div class="loading"><Flame size={36} color="#9E5833" />正在載入…</div>;
   }
   if (me.status !== 'active') {
     return (
       <div class="loading">
-        <Flame size={36} color="#C2410C" />
+        <Flame size={36} color="#9E5833" />
         <p class="empty">你的帳號（{me.name}）還沒開通。<br />請管理者在「管理」裡核准你。</p>
       </div>
     );
@@ -77,7 +77,7 @@ export function App({ api }) {
         {api.isDemo && <DemoBar api={api} me={me} toast={toast} ask={ask} />}
         {!['ignite'].includes(tab) && !route.caseId && (
           <header class="top">
-            <div class="brand"><Flame color="#C2410C" />賣女孩的小火柴</div>
+            <div class="brand"><Flame color="#EBC673" />賣女孩的小火柴</div>
             <div class="row" style="gap:0">
               {me.role === 'admin' && (
                 <button class="icon-btn" aria-label="管理" onClick={() => go('admin')}><Icon d={ICONS.gear} /></button>

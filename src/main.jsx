@@ -21,12 +21,12 @@ function Root() {
     })();
   }, []);
   if (err) {
-    return <div class="loading"><Flame size={36} color="#C2410C" /><p class="empty">打不開小火柴：{err}<br />請重新整理再試一次。</p></div>;
+    return <div class="loading"><Flame size={36} color="#9E5833" /><p class="empty">打不開小火柴：{err}<br />請重新整理再試一次。</p></div>;
   }
   if (!api) {
     return (
       <div class="loading">
-        <Flame size={36} color="#C2410C" />
+        <Flame size={36} color="#9E5833" />
         <span>{import.meta.env.MODE === 'demo' || import.meta.env.DEV ? '正在準備試玩資料，第一次大約需要 10 秒…' : '正在登入…'}</span>
       </div>
     );

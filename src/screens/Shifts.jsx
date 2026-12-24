@@ -44,9 +44,9 @@ function InviteCard({ x }) {
         </dl>
         <div class="box ember" style="padding:8px 12px;font-size:12px">{status}</div>
         <div class="row">
-          <button class="btn" style="flex:1;height:48px;border-radius:12px" disabled={busy}
+          <button class="btn" style="flex:1;height:48px;border-radius:4px" disabled={busy}
             onClick={() => run('respond_invite', { p_assignment: x.assignment_id, p_accept: false }, '已婉拒')}>婉拒</button>
-          <button class="btn primary" style="flex:2;height:48px;border-radius:12px" disabled={busy}
+          <button class="btn primary" style="flex:2;height:48px;border-radius:4px" disabled={busy}
             onClick={() => run('respond_invite', { p_assignment: x.assignment_id, p_accept: true }, `已確認 ${mdw(x.day)}的班`)}>確認出班</button>
         </div>
       </div>
