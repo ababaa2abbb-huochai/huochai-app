@@ -1,9 +1,9 @@
 // 把通知匣裡還沒送的通知送出去。由排程每分鐘呼叫一次。
-// 省訊息額度：只有「邀請」「時間變更」「缺人提醒」，以及會直接影響當事人時間安排的「熄滅」「夥伴取消」「釋出」「改期」「替換」走 LINE 推播，其他通知留在 App 的鈴鐺裡。
+// 省訊息額度：會影響出班人數或當事人行程的才走 LINE 推播（清單見 PUSH_KINDS）；確認、婉拒、額滿等進度留在 App 的鈴鐺裡。
 import { json, admin, linePush } from '../_shared/util.ts';
 
 const LIFF_URL = `https://liff.line.me/${Deno.env.get('LIFF_ID')}`;
-const PUSH_KINDS = new Set((Deno.env.get('LINE_PUSH_KINDS') ?? 'invite,time_change,short_staffed,case_cancelled,cancelled,released,removed,moved,replaced_out,replaced_in').split(','));
+const PUSH_KINDS = new Set((Deno.env.get('LINE_PUSH_KINDS') ?? 'invite,time_change,short_staffed,list_exhausted,case_cancelled,cancelled,time_change_declined,direct_added,released,removed,moved,replaced_out,replaced_in').split(','));
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
 
 function mdw(day: string) {
@@ -79,8 +79,19 @@ function scheduleMessage(kind: string, p: Record<string, any>) {
   let tab = 'shifts';
   switch (kind) {
     case 'cancelled': // 夥伴自己取消：通知火柴
-      text = `${p.member_name} 取消了 ${mdw(p.day)}（${p.area}・${p.job_type}）的班，原因：${p.reason === 'unwell' ? '身體不適' : '有更重要的安排'}。系統會照順位找下一位。`;
+      text = `${p.member_name} 取消了 ${mdw(p.day)}（${p.area}・${p.job_type}）的班，原因：${p.reason === 'unwell' ? '身體不適' : '有更重要的安排'}。有候補的話，系統會照順位找下一位。`;
       tab = 'cases';
+      break;
+    case 'time_change_declined': // 夥伴無法配合新時間，班已釋出：通知火柴
+      text = `${p.member_name} 無法配合 ${mdw(p.day)}（${p.area}・${p.job_type}）的新時間，已退出這天的班。有候補的話，系統會照順位找下一位。`;
+      tab = 'cases';
+      break;
+    case 'list_exhausted': // 候補用完：通知火柴
+      text = `${mdw(p.day)}（${p.area}・${p.job_type}）的候補用完了，還差 ${p.missing} 人，請加人或找鄰家女孩。`;
+      tab = 'cases';
+      break;
+    case 'direct_added': // 火柴直接加入：通知夥伴
+      text = `${p.owner_name} 把你加進 ${mdw(p.day)} 的班（${p.area}・${p.job_type}）${p.start_time}–${p.end_time}，時薪 NT$ ${p.wage}。不能出班的話，請到「我的班」取消。`;
       break;
     case 'case_cancelled':
       text = `${caseLabel(p)}的案子取消了，這天不用出班。`;
