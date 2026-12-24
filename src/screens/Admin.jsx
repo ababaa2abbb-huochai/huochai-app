@@ -29,7 +29,7 @@ export function Admin() {
             <>
               <div class="row"><div class="progress"><div style={`width:${Math.min(100, (quota.used / quota.quota) * 100)}%`} /></div>
                 <b class="small">{quota.used} / {quota.quota} 則</b></div>
-              <span>{quota.exhausted ? '已經用完，夥伴暫時收不到 LINE。' : `還剩 ${Math.max(0, quota.quota - quota.used)} 則。用到八成時，會用 LINE 提醒你。`}</span>
+              <span>{quota.exhausted ? '已經用完，夥伴暫時收不到 LINE。' : `還剩 ${Math.max(0, quota.quota - quota.used)} 則。${quota.used * 10 >= quota.quota * 8 ? '已經用超過八成，可以考慮升級方案。' : '用到八成時，會用 LINE 提醒你。'}`}</span>
             </>
           ) : <span>已經用了 {quota.used} 則，目前的方案沒有上限。</span>}
         </div>
