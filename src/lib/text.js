@@ -154,11 +154,14 @@ export function noteText(n) {
     case 'day_started': return `${p.owner_name} ${when}的案子已開工，這個邀請已關閉`;
     case 'time_change_ok': return `${who} 可以配合 ${when}的新時間`;
     case 'time_change_declined': return `${who} 無法配合 ${when}的新時間，已自動補位`;
+    case 'quota_low': return `這個月的 LINE 通知用了 ${p.used} 則，還剩 ${Math.max(0, p.quota - p.used)} 則`;
+    case 'quota_out': return '這個月的 LINE 通知用完了，夥伴暫時收不到 LINE，請直接聯絡';
     default: return n.kind;
   }
 }
 
 export function noteTarget(kind) {
+  if (kind === 'quota_low' || kind === 'quota_out') return 'admin';
   if (['invite', 'direct_added', 'closed_full', 'withdrawn', 'released', 'removed', 'moved', 'case_cancelled',
     'time_change', 'case_updated', 'replaced_out', 'replaced_in', 'day_before', 'day_started'].includes(kind)) return 'shifts';
   if (kind === 'fill_reminder') return 'avail';

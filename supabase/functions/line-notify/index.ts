@@ -1,9 +1,9 @@
 // 把通知匣裡還沒送的通知送出去。由排程每分鐘呼叫一次。
 // 省訊息額度：會影響出班人數或當事人行程的才走 LINE 推播（清單見 PUSH_KINDS）；確認、婉拒、額滿等進度留在 App 的鈴鐺裡。
-import { json, admin, linePush } from '../_shared/util.ts';
+import { json, admin, linePush, lineQuota } from '../_shared/util.ts';
 
 const LIFF_URL = `https://liff.line.me/${Deno.env.get('LIFF_ID')}`;
-const PUSH_KINDS = new Set((Deno.env.get('LINE_PUSH_KINDS') ?? 'invite,time_change,short_staffed,list_exhausted,case_cancelled,cancelled,time_change_declined,direct_added,released,removed,moved,replaced_out,replaced_in').split(','));
+const PUSH_KINDS = new Set((Deno.env.get('LINE_PUSH_KINDS') ?? 'invite,time_change,short_staffed,quota_low,list_exhausted,case_cancelled,cancelled,time_change_declined,direct_added,released,removed,moved,replaced_out,replaced_in').split(','));
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
 
 function mdw(day: string) {
@@ -74,6 +74,13 @@ function caseLabel(p: Record<string, any>) {
   return `${p.owner_name} ${mdw(p.day)}（${p.area}・${p.job_type}）`;
 }
 
+function quotaMessage(p: Record<string, any>) {
+  return {
+    type: 'text',
+    text: `小火柴這個月的 LINE 通知用了 ${p.used} 則，還剩 ${Math.max(0, p.quota - p.used)} 則（每月 ${p.quota} 則）。用完以後夥伴會收不到 LINE，可以先考慮升級方案。\n${LIFF_URL}`,
+  };
+}
+
 function scheduleMessage(kind: string, p: Record<string, any>) {
   let text: string;
   let tab = 'shifts';
@@ -126,21 +133,36 @@ Deno.serve(async (req) => {
 
   const done: string[] = [];
   const failed: string[] = [];
+  let pushed = 0;
+  let limitHit = false;
   for (const n of list ?? []) {
     try {
       if (PUSH_KINDS.has(n.kind) && n.line_user_id) {
         const msg = n.kind === 'invite' ? inviteMessage(n.payload)
           : n.kind === 'short_staffed' ? shortMessage(n.payload)
+          : n.kind === 'quota_low' ? quotaMessage(n.payload)
           : n.kind === 'time_change' ? timeChangeMessage(n.payload)
           : scheduleMessage(n.kind, n.payload);
         await linePush(n.line_user_id, [msg]);
+        pushed += 1;
       }
       done.push(n.id);
     } catch (e) {
       failed.push(n.id);
+      if (/monthly limit/i.test(String((e as Error).message))) limitHit = true;
       await db.rpc('mark_notifications_sent', { p_ids: [n.id], p_error: String((e as Error).message).slice(0, 300) });
     }
   }
   if (done.length) await db.rpc('mark_notifications_sent', { p_ids: done });
+  // 有發送過，或每小時整點，更新一次額度用量；查不到也不影響通知
+  if (pushed || limitHit || new Date().getMinutes() === 0) {
+    try {
+      const { used, quota } = await lineQuota();
+      const { error: qErr } = await db.rpc('save_line_quota', { p_used: used, p_quota: quota, p_failed: limitHit });
+      if (qErr) console.error('save_line_quota', qErr.message);
+    } catch (e) {
+      console.error('line_quota', String((e as Error).message));
+    }
+  }
   return json({ sent: done.length, failed: failed.length });
 });

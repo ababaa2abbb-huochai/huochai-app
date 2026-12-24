@@ -57,6 +57,17 @@ export async function linePush(to: string, messages: unknown[]) {
   if (!res.ok) throw new Error(`LINE ${res.status}: ${await res.text()}`);
 }
 
+// 這個月的推播額度與已用則數。quota 為 null 代表方案沒有上限
+export async function lineQuota(): Promise<{ used: number; quota: number | null }> {
+  const headers = { Authorization: `Bearer ${Deno.env.get('LINE_CHANNEL_ACCESS_TOKEN')}` };
+  const [q, c] = await Promise.all(['quota', 'quota/consumption'].map(async (path) => {
+    const res = await fetch(`https://api.line.me/v2/bot/message/${path}`, { headers });
+    if (!res.ok) throw new Error(`LINE ${path} ${res.status}`);
+    return await res.json();
+  }));
+  return { used: Number(c.totalUsage ?? 0), quota: q.type === 'limited' ? Number(q.value) : null };
+}
+
 export async function lineReply(replyToken: string, messages: unknown[]) {
   await fetch('https://api.line.me/v2/bot/message/reply', {
     method: 'POST',

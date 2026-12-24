@@ -614,3 +614,30 @@ test('出班日在 7 天內自動算急件；第 8 天還是照順位；案子�
   await t.rpc('tick');
   assert.deepEqual(await t.states(did), { 長苓: 'invited*', 丹哥: 'invited', 小薇: 'invited' });
 });
+
+test('LINE 額度：八成提醒管理者一次，用完再提醒一次；下個月重新計算；用量只有管理者看得到', async () => {
+  const t = await team();
+  await t.as('蘿蔔');
+  assert.deepEqual(await t.rpc('get_line_quota'), { exhausted: false });
+  await t.rpc('save_line_quota', 159, 200, false);
+  assert.equal((await t.notes('蘿蔔', 'quota_low')).length, 0);
+  await t.rpc('save_line_quota', 160, 200, false);
+  await t.rpc('save_line_quota', 175, 200, false);
+  const low = await t.notes('蘿蔔', 'quota_low');
+  assert.equal(low.length, 1, '一個月只提醒一次');
+  assert.deepEqual(low[0].payload, { used: 160, quota: 200 });
+  assert.equal((await t.notes('長苓', 'quota_low')).length, 0);
+  await t.rpc('save_line_quota', 200, 200, false);
+  await t.rpc('save_line_quota', 200, 200, true);
+  assert.equal((await t.notes('蘿蔔', 'quota_out')).length, 1);
+  assert.equal((await t.rpc('get_line_quota')).used, 200);
+  await t.as('長苓');
+  assert.deepEqual(await t.rpc('get_line_quota'), { exhausted: true }, '夥伴只看得到有沒有用完');
+  await t.at('2026-12-01 09:00');
+  await t.rpc('save_line_quota', 0, 200, false);
+  assert.deepEqual(await t.rpc('get_line_quota'), { exhausted: false });
+  await t.rpc('save_line_quota', 170, 200, false);
+  assert.equal((await t.notes('蘿蔔', 'quota_low')).length, 2);
+  await t.rpc('save_line_quota', 900, null, false);
+  assert.deepEqual(await t.rpc('get_line_quota'), { exhausted: false }, '沒有上限的方案不會用完');
+});

@@ -17,6 +17,7 @@ export function App({ api }) {
     const tab = new URLSearchParams(location.search).get('tab');
     return { tab: ['calendar', 'shifts', 'ignite', 'cases', 'avail', 'notes'].includes(tab) ? tab : 'calendar' };
   });
+  const [quota, setQuota] = useState(null);
   const [toastMsg, setToast] = useState(null);
   const [askReq, setAsk] = useState(null);
   // 頁面內的確認視窗（不用瀏覽器的 confirm，LINE 和部分環境會擋掉）
@@ -30,6 +31,12 @@ export function App({ api }) {
     api.rpc('get_me').then((m) => alive && setMe(m)).catch(() => alive && setMe(null));
     return () => { alive = false; };
   }, [api, version]);
+
+  useEffect(() => {
+    let alive = true;
+    if (me?.status === 'active') api.rpc('get_line_quota').then((q) => alive && setQuota(q)).catch(() => {});
+    return () => { alive = false; };
+  }, [api, version, me?.id, me?.status]);
 
   const toast = useCallback((text, err = false) => {
     setToast({ text, err, id: Math.random() });
@@ -57,7 +64,7 @@ export function App({ api }) {
     );
   }
 
-  const ctx = { api, version, refresh, me, toast, go, route, ask, now: me.now, today: me.today };
+  const ctx = { api, version, refresh, me, toast, go, route, ask, quota, now: me.now, today: me.today };
   const tab = route.tab;
   const Screen = {
     calendar: Calendar, avail: Availability, ignite: Ignite, cases: Cases,
@@ -81,6 +88,11 @@ export function App({ api }) {
               </button>
             </div>
           </header>
+        )}
+        {quota?.exhausted && (
+          <div class="pad" style="padding-top:10px;padding-bottom:4px">
+            <div class="box ember" role="alert"><b>這個月的 LINE 通知用完了</b><br />夥伴暫時收不到 LINE。排班有變動，請直接聯絡對方；自己的邀請和異動，請打開小火柴看。</div>
+          </div>
         )}
         <main class="main"><Screen key={tab} /></main>
         <Nav tab={tab} go={go} />

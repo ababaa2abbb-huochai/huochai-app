@@ -10,7 +10,7 @@ const ACTIONS = {
 };
 
 export function Admin() {
-  const { me } = useApp();
+  const { me, quota } = useApp();
   const [members] = useData('get_members');
   const [log] = useData('get_audit', { p_limit: 40 });
   const [name, setName] = useState('');
@@ -19,6 +19,21 @@ export function Admin() {
   return (
     <div class="pad stack">
       <h1 class="page">管理</h1>
+      {quota?.checked_at && (
+        <div class="box" style="display:flex;flex-direction:column;gap:8px">
+          <div class="spread">
+            <b>這個月的 LINE 通知</b>
+            <span class="small muted">{twStamp(quota.checked_at)} 更新</span>
+          </div>
+          {quota.quota ? (
+            <>
+              <div class="row"><div class="progress"><div style={`width:${Math.min(100, (quota.used / quota.quota) * 100)}%`} /></div>
+                <b class="small">{quota.used} / {quota.quota} 則</b></div>
+              <span>{quota.exhausted ? '已經用完，夥伴暫時收不到 LINE。' : `還剩 ${Math.max(0, quota.quota - quota.used)} 則。用到八成時，會用 LINE 提醒你。`}</span>
+            </>
+          ) : <span>已經用了 {quota.used} 則，目前的方案沒有上限。</span>}
+        </div>
+      )}
       <h2>夥伴</h2>
       <form class="row" onSubmit={async (e) => {
         e.preventDefault();
