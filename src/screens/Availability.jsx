@@ -106,7 +106,7 @@ export function Availability() {
         <p class="note">野放的日子，月曆上其他夥伴看到的是「沒空」；邀請你的火柴看得到你在野放，知道你為什麼晚回。這天收到邀請，倒數會等到 18:00 才開始。</p>
         <div class="row" style="gap:16px;margin-top:12px">
           <span>有空 <b style="font-size:22px">{free}</b> 天</span>
-          <span style="color:#6B6020">野放 {wild} 天</span>
+          <span style="color:#5A632E">野放 {wild} 天</span>
         </div>
       </div>
     </div>
