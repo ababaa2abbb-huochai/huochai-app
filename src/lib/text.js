@@ -61,6 +61,10 @@ export function remaining(deadlineIso, nowIso) {
   return h > 0 ? `${h} 小時 ${m} 分` : `${m} 分`;
 }
 
+// 出班日在 7 天內自動算急件（規則在資料庫的 dispatch，這裡只負責顯示）
+export const URGENT_DAYS = 7;
+export const isUrgentDay = (day, today) => day <= addDays(today, URGENT_DAYS);
+
 export const TYPES = ['打包', '上架', '整理', '打包＋上架'];
 
 export const REASONS = {
@@ -145,7 +149,7 @@ export function noteText(n) {
     case 'list_exhausted': return `${when}候補用完了，還差 ${p.missing} 人，請加人`;
     case 'cancelled': return `${who} 取消了 ${when}的班（${REASONS[p.reason] || ''}）${p.urgent ? '・急' : ''}，已自動補位`;
     case 'short_staffed': return p.stage === 'day_before'
-      ? `明天 ${when}還缺 ${p.missing} 人（${p.area}），可以改急件、加人或找鄰家女孩`
+      ? `明天 ${when}還缺 ${p.missing} 人（${p.area}），可以加人或找鄰家女孩`
       : `${when}還缺 ${p.missing} 人（${p.area}），出班前 3 天了`;
     case 'day_started': return `${p.owner_name} ${when}的案子已開工，這個邀請已關閉`;
     case 'time_change_ok': return `${who} 可以配合 ${when}的新時間`;

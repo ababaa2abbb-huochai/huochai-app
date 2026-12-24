@@ -45,7 +45,7 @@ test('我也出班關掉時，人數不含火柴', async () => {
   assert.deepEqual(await t.states(await t.dayId(cid, '2026-11-17')), { 長苓: 'invited', 丹哥: 'invited', 小薇: 'queued' });
 });
 
-test('回覆時間：一週以上 12 小時、3–7 天 4 小時、3 天內 2 小時', async () => {
+test('等待時間：14 天以上 6 小時、8–13 天 2 小時、7 天內 2 小時（自動急件）', async () => {
   const t = await team();
   await t.as('蘿蔔');
   const mk = async (day) => {
@@ -55,20 +55,21 @@ test('回覆時間：一週以上 12 小時、3–7 天 4 小時、3 天內 2 �
       join case_days cd on cd.id = a.case_day_id where cd.case_id = $1`, [cid]);
     return r.d;
   };
-  assert.equal(await mk('2026-11-20'), '11-02 22:00'.replace('22:00', '22:00')); // 18 天 → 12 小時：10:00+12h=22:00
-  assert.equal(await mk('2026-11-07'), '11-02 14:00'); // 5 天 → 4 小時
+  assert.equal(await mk('2026-11-20'), '11-02 16:00'); // 18 天 → 6 小時
+  assert.equal(await mk('2026-11-16'), '11-02 16:00'); // 剛好 14 天 → 6 小時
+  assert.equal(await mk('2026-11-15'), '11-02 12:00'); // 13 天 → 2 小時
   assert.equal(await mk('2026-11-04'), '11-02 12:00'); // 2 天 → 2 小時
 });
 
-test('夜間 22:00–08:00 不倒數', async () => {
+test('夜間 23:00–06:00 不倒數', async () => {
   const t = await team();
-  await t.at('2026-11-02 21:00');
+  await t.at('2026-11-02 22:00');
   await t.as('蘿蔔');
   const cid = await t.rpc('ignite', { area: '中山區', job_type: '打包',
     days: [{ day: '2026-11-04', need: 1, self_on: false, people: [t.person('長苓')] }] });
   const [r] = await t.q(`select to_char(deadline at time zone 'Asia/Taipei', 'MM-DD HH24:MI') d from assignments a
     join case_days cd on cd.id = a.case_day_id where cd.case_id = $1`, [cid]);
-  assert.equal(r.d, '11-03 09:00'); // 21:00–22:00 算 1 小時，隔天 08:00 再 1 小時
+  assert.equal(r.d, '11-03 07:00'); // 22:00–23:00 算 1 小時，隔天 06:00 再 1 小時
 });
 
 test('野放或出班中：倒數等到 18:00 才開始', async () => {
@@ -85,7 +86,7 @@ test('野放或出班中：倒數等到 18:00 才開始', async () => {
   const rows = await t.q(`select m.name, to_char(deadline at time zone 'Asia/Taipei', 'MM-DD HH24:MI') d
     from assignments a join members m on m.id = a.member_id join case_days cd on cd.id = a.case_day_id
     where cd.case_id = $1 order by a.rank`, [cid]);
-  assert.deepEqual(rows.map((r) => [r.name, r.d]), [['長苓', '11-02 22:00'], ['丹哥', '11-02 22:00']]);
+  assert.deepEqual(rows.map((r) => [r.name, r.d]), [['長苓', '11-02 20:00'], ['丹哥', '11-02 20:00']]);
 });
 
 test('婉拒：自動照順位邀下一位', async () => {
@@ -596,4 +597,20 @@ test('把已確認的夥伴換成鄰家女孩：不補位、不留取消紀錄',
   const [g] = await t.q(`select guest_name, state, rank from assignments where id = $1`, [gid]);
   assert.deepEqual([g.guest_name, g.state, g.rank], ['小美', 'confirmed', 1]);
   await expectError(t.rpc('replace_with_guest', a.id, '小華', null), 'not_confirmed');
+});
+
+test('出班日在 7 天內自動算急件；第 8 天還是照順位；案子放到 7 天內才補位也會全部邀請', async () => {
+  const t = await team(); // 11/02 10:00
+  await t.as('蘿蔔');
+  const mk = async (day) => {
+    const cid = await t.rpc('ignite', { area: '中山區', job_type: '打包',
+      days: [{ day, need: 2, self_on: true, people: ['長苓', '丹哥', '小薇'].map((n) => t.person(n)) }] });
+    return t.dayId(cid, day);
+  };
+  assert.deepEqual(await t.states(await mk('2026-11-09')), { 長苓: 'invited', 丹哥: 'invited', 小薇: 'invited' });
+  const did = await mk('2026-11-10');
+  assert.deepEqual(await t.states(did), { 長苓: 'invited', 丹哥: 'queued', 小薇: 'queued' });
+  await t.at('2026-11-04 10:00');
+  await t.rpc('tick');
+  assert.deepEqual(await t.states(did), { 長苓: 'invited*', 丹哥: 'invited', 小薇: 'invited' });
 });

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'preact/hooks';
 import { useApp, useAction, Switch, Stepper, Sheet, Back, Icon, ICONS, Leaf, Flame } from '../ui.jsx';
-import { TYPES, REASONS, mdw, md, monthStart, addMonths, monthTitle, parseDay, daysInMonth, errorText } from '../lib/text.js';
+import { TYPES, REASONS, mdw, md, monthStart, addMonths, monthTitle, parseDay, daysInMonth, errorText, isUrgentDay } from '../lib/text.js';
 
 const blankDay = (base) => ({ need: base?.need ?? 3, self_on: base?.self_on ?? true, urgent: false, people: [] });
 
@@ -35,13 +35,13 @@ export function Ignite() {
     setActive(to);
   };
 
-  const invitesFor = (s) => {
+  const invitesFor = (s, d) => {
     const direct = s.people.filter((p) => p.direct).length;
     const inviteable = s.people.length - direct;
-    if (s.urgent) return inviteable;
+    if (s.urgent || isUrgentDay(d, today)) return inviteable;
     return Math.max(0, Math.min(inviteable, s.need - (s.self_on ? 1 : 0) - direct));
   };
-  const totalInvites = days.reduce((n, d) => n + invitesFor(spec[d]), 0);
+  const totalInvites = days.reduce((n, d) => n + invitesFor(spec[d], d), 0);
 
   const problems = () => {
     if (!days.length) return '請選出班日期。';
@@ -182,7 +182,9 @@ export function Ignite() {
 }
 
 function DayEditor({ day, s, set, otherDays, copyTo }) {
-  const { api, version } = useApp();
+  const { api, version, today } = useApp();
+  const auto = isUrgentDay(day, today);
+  const urgent = s.urgent || auto;
   const [cands, setCands] = useState([]);
   useEffect(() => {
     api.rpc('get_candidates', { p_day: day }).then(setCands).catch(() => setCands([]));
@@ -208,7 +210,7 @@ function DayEditor({ day, s, set, otherDays, copyTo }) {
   const remove = (i) => set({ people: s.people.filter((_, k) => k !== i) });
 
   const direct = s.people.filter((p) => p.direct).length;
-  const toInvite = s.urgent ? s.people.length - direct : Math.max(0, s.need - (s.self_on ? 1 : 0) - direct);
+  const toInvite = urgent ? s.people.length - direct : Math.max(0, s.need - (s.self_on ? 1 : 0) - direct);
   let seen = 0;
 
   const groups = [
@@ -234,9 +236,9 @@ function DayEditor({ day, s, set, otherDays, copyTo }) {
       <div class="spread">
         <div>
           <h3>急件：同時邀請全部候補</h3>
-          <p class="note small">一次全部送出，先確認的人先拿到</p>
+          <p class="note small">{auto ? '出班日在 7 天內，自動算急件' : '一次全部送出，先確認的人先拿到'}</p>
         </div>
-        <Switch on={s.urgent} label="急件" onChange={(v) => set({ urgent: v })} />
+        {auto ? <span class="chip ember">自動</span> : <Switch on={s.urgent} label="急件" onChange={(v) => set({ urgent: v })} />}
       </div>
 
       <div>
@@ -262,7 +264,7 @@ function DayEditor({ day, s, set, otherDays, copyTo }) {
             let tag; let cls;
             if (p.guest) { tag = '鄰家女孩・直接算確認'; cls = 'ok'; } else if (p.direct) { tag = '直接加入・已確認'; cls = 'ok'; } else {
               seen += 1;
-              if (s.urgent || seen <= toInvite) { tag = s.urgent ? '同時邀請' : '先邀'; cls = 'go'; } else { tag = '候補'; cls = ''; }
+              if (urgent || seen <= toInvite) { tag = urgent ? '同時邀請' : '先邀'; cls = 'go'; } else { tag = '候補'; cls = ''; }
             }
             if (p.availability === 'wild') tag += '・野放中';
             if (p.availability === 'none') tag += '・沒標有空';
@@ -299,12 +301,12 @@ function DayEditor({ day, s, set, otherDays, copyTo }) {
       <p class="note small" style="margin-top:-8px">鄰家女孩是你自己找來、團隊以外的人：直接算進人數，不需要帳號，也不會收到通知。</p>
 
       <div class="box">
-        {s.urgent
+        {urgent
           ? `急件：一次邀請全部 ${s.people.length - direct} 位，先確認的人先拿到，滿了其他人會收到「已額滿」。`
           : toInvite === 0 && s.people.length
             ? '人數已滿，不用再邀請。'
             : `系統先邀 ${Math.min(toInvite, s.people.length - direct)} 位。有人婉拒或超時，會自動照順位再邀下一位；超時的人還是可以確認，先確認的人先拿到。`}
-        <br /><span class="muted">回覆時間：一週以上 12 小時・3–7 天 4 小時・3 天內 2 小時。對方出班中或野放時，等到 18:00 才開始倒數。</span>
+        <br /><span class="muted">等待時間：14 天以上 6 小時・8–13 天 2 小時・7 天內自動急件。23:00–06:00 不倒數；對方出班中或野放時，等到 18:00 才開始倒數。</span>
       </div>
 
       {groups.map(([title, list]) => list.length > 0 && (

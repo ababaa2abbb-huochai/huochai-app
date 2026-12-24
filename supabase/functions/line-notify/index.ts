@@ -66,7 +66,7 @@ function shortMessage(p: Record<string, any>) {
   const head = p.stage === 'day_before' ? `明天 ${mdw(p.day)}` : mdw(p.day);
   return {
     type: 'text',
-    text: `${head}（${p.area}・${p.job_type}）還缺 ${p.missing} 人。\n可以改成急件、加人，或找鄰家女孩：${LIFF_URL}?tab=cases`,
+    text: `${head}（${p.area}・${p.job_type}）還缺 ${p.missing} 人。\n可以加人，或找鄰家女孩：${LIFF_URL}?tab=cases`,
   };
 }
 

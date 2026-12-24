@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'preact/hooks';
 import { useApp, useData, useAction, Sheet, Back, Switch, Stepper, Icon, ICONS, Leaf, Flame } from '../ui.jsx';
-import { TYPES, REASONS, mdw, md, remaining, twTime, twDay } from '../lib/text.js';
+import { TYPES, REASONS, mdw, md, remaining, twTime, twDay, URGENT_DAYS } from '../lib/text.js';
 import { DatePicker } from './Ignite.jsx';
 
 const CLOSED_TEXT = {
@@ -131,7 +131,7 @@ function CaseDetail({ c }) {
                 <b class="row" style="gap:8px">{d.started ? (d.final_short ? `已開工，缺 ${d.final_short} 人出班` : '已開工')
                   : d.confirmed >= d.need ? '人數已滿' : `還差 ${d.need - d.confirmed} 人`}
                   {dayStatus(d)[1] === 'short' && <span class="chip short">出班前 {d.days_left} 天</span>}</b>
-                <span class="small muted">{d.self_on ? '含你自己' : '你只接洽'}{d.urgent ? '・急件' : ''}</span>
+                <span class="small muted">{d.self_on ? '含你自己' : '你只接洽'}{d.urgent || d.days_left <= URGENT_DAYS ? '・急件' : ''}</span>
               </div>
               <div class="row"><div class="progress"><div style={`width:${Math.min(100, (d.confirmed / d.need) * 100)}%`} /></div>
                 <b class="small">{d.confirmed} / {d.need}</b></div>
@@ -176,11 +176,11 @@ function CaseDetail({ c }) {
                       onClick={() => setSheet({ kind: 'guest' })}>＋ 鄰家女孩</button>
                   </div>
                 )}
-                {dayStatus(d)[1] === 'short' && !d.urgent && (
+                {dayStatus(d)[1] === 'short' && (
                   <div class="box ember stack" style="gap:8px">
-                    <span>出班前 {d.days_left} 天還缺 {d.need - d.confirmed} 人。可以改成急件同時邀請全部候補、加人，或找鄰家女孩。</span>
-                    <button class="btn primary" disabled={busy}
-                      onClick={() => run('set_day_options', { p_case_day: d.id, p: { urgent: true } }, '已改成急件，候補全部同時邀請')}>改成急件</button>
+                    <span>出班前 {d.days_left} 天還缺 {d.need - d.confirmed} 人。可以{d.assignments.some((a) => a.state === 'queued') ? '一次邀請全部候補、' : ''}加人，或找鄰家女孩。</span>
+                    {d.assignments.some((a) => a.state === 'queued') && <button class="btn primary" disabled={busy}
+                      onClick={() => run('set_day_options', { p_case_day: d.id, p: { urgent: true } }, '候補已全部同時邀請')}>一次邀請全部候補</button>}
                   </div>
                 )}
                 <button class="btn primary block" onClick={share}>分享布達訊息到 LINE 群組</button>
@@ -475,7 +475,7 @@ function EditSheet({ c, d, onClose, onDay }) {
       <div class="spread"><span>我這天也出班</span><Switch on={day.self_on} label="我這天也出班" onChange={(v) => setDay({ ...day, self_on: v })} /></div>
       <div class="spread"><span>{day.self_on ? '總共幾人（含我）' : '需要幾位女孩'}</span>
         <Stepper value={day.need} label="人數" onChange={(v) => setDay({ ...day, need: v })} /></div>
-      <div class="spread"><span>急件：同時邀請全部候補</span><Switch on={day.urgent} label="急件" onChange={(v) => setDay({ ...day, urgent: v })} /></div>
+      <div class="spread"><span>急件：同時邀請全部候補</span>{d.days_left <= URGENT_DAYS ? <span class="chip ember">7 天內自動</span> : <Switch on={day.urgent} label="急件" onChange={(v) => setDay({ ...day, urgent: v })} />}</div>
       {over > 0 && (
         <div class="box ember">
           已確認的人比需要的多 {over} 位，要釋出誰？（預設是順位最後的人）

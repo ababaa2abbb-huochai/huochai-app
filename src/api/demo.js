@@ -5,6 +5,7 @@ import schema from '../../supabase/migrations/0001_schema.sql?raw';
 import logic from '../../supabase/migrations/0002_logic.sql?raw';
 import read from '../../supabase/migrations/0003_read.sql?raw';
 import editPeople from '../../supabase/migrations/0006_edit_people.sql?raw';
+import waiting from '../../supabase/migrations/0008_waiting_time.sql?raw';
 import { seedDemo } from './seed.js';
 
 const DB_NAME = 'idb://huochai-demo-v1';
@@ -40,13 +41,13 @@ async function open(fresh) {
   }
   const has = await d.query(`select to_regclass('public.members') is not null as ok`);
   if (!has.rows[0].ok) {
-    await d.exec(schema + '\n' + logic + '\n' + read + '\n' + editPeople);
+    await d.exec(schema + '\n' + logic + '\n' + read + '\n' + editPeople + '\n' + waiting);
     const seeded = await seedDemo(d);
     state = { memberId: seeded.adminId, now: seeded.now };
     saveState();
   } else {
     // 規則有更新時重新載入函式（資料保留）
-    await d.exec(logic + '\n' + read + '\n' + editPeople);
+    await d.exec(logic + '\n' + read + '\n' + editPeople + '\n' + waiting);
   }
   return d;
 }
