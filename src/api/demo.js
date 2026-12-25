@@ -8,6 +8,7 @@ import editPeople from '../../supabase/migrations/0006_edit_people.sql?raw';
 import waiting from '../../supabase/migrations/0008_waiting_time.sql?raw';
 import lineQuota from '../../supabase/migrations/0009_line_quota.sql?raw';
 import { seedDemo } from './seed.js';
+import { hideWild } from '../lib/flags.js';
 
 const DB_NAME = 'idb://huochai-demo-v1';
 const STATE_KEY = 'huochai-demo-state';
@@ -80,7 +81,7 @@ export const demo = {
       return v !== null && typeof v === 'object' ? JSON.stringify(v) : v;
     });
     const r = await db.query(sql, vals);
-    return r.rows[0].v;
+    return hideWild(r.rows[0].v);
   },
   async runAction(fn, args) {
     await db.exec('begin');

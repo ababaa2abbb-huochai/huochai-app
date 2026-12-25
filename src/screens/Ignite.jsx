@@ -1,3 +1,4 @@
+import { WILD } from '../lib/flags.js';
 import { useState, useEffect } from 'preact/hooks';
 import { useApp, useAction, Switch, Stepper, Sheet, Back, Icon, ICONS, Leaf, Flame } from '../ui.jsx';
 import { TYPES, REASONS, mdw, md, monthStart, addMonths, monthTitle, parseDay, daysInMonth, errorText, isUrgentDay } from '../lib/text.js';
@@ -306,7 +307,7 @@ function DayEditor({ day, s, set, otherDays, copyTo }) {
           : toInvite === 0 && s.people.length
             ? '人數已滿，不用再邀請。'
             : `系統先邀 ${Math.min(toInvite, s.people.length - direct)} 位。有人婉拒或超時，會自動照順位再邀下一位；超時的人還是可以確認，先確認的人先拿到。`}
-        <br /><span class="muted">等待時間：14 天以上 6 小時・8–13 天 2 小時・7 天內自動急件。23:00–06:00 不倒數；對方出班中或野放時，等到 18:00 才開始倒數。</span>
+        <br /><span class="muted">等待時間：14 天以上 6 小時・8–13 天 2 小時・7 天內自動急件。23:00–06:00 不倒數；對方出班中{WILD ? '或野放' : ''}時，等到 18:00 才開始倒數。</span>
       </div>
 
       {groups.map(([title, list]) => list.length > 0 && (

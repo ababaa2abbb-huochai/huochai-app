@@ -1,3 +1,4 @@
+import { WILD } from '../lib/flags.js';
 import { useState, useEffect } from 'preact/hooks';
 import { useApp, useData, useAction, Sheet, Back, Switch, Stepper, Icon, ICONS, Leaf, Flame } from '../ui.jsx';
 import { TYPES, REASONS, mdw, md, remaining, twTime, twDay, URGENT_DAYS } from '../lib/text.js';
@@ -242,7 +243,7 @@ function PersonRow({ a, now, extinct, busy, onDirect, onReplace, onRemove, onMov
   if (a.state === 'invited') {
     const left = remaining(a.deadline, now);
     if (a.overdue || !left) sub = '已過回覆時間，也已邀下一位；仍可確認';
-    else if (a.paused_now && twDay(a.deadline) === twDay(now) && twTime(a.deadline) >= '18:00') sub = `${a.availability === 'wild' ? '野放中' : '出班中'}・18:00 後開始倒數`;
+    else if (a.paused_now && twDay(a.deadline) === twDay(now) && twTime(a.deadline) >= '18:00') sub = WILD ? `${a.availability === 'wild' ? '野放中' : '出班中'}・18:00 後開始倒數` : '18:00 後開始倒數';
     else sub = `剩 ${left} 回覆`;
   }
   if (a.state === 'confirmed') sub = a.time_change_pending ? '等回覆新時間' : (a.direct ? '直接加入' : '');

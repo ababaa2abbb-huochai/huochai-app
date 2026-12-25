@@ -1,6 +1,7 @@
 // 正式版：Supabase 存資料、LINE LIFF 登入
 // 設定值來自 .env（見 docs/上線指南.md）
 import { createClient } from '@supabase/supabase-js';
+import { hideWild } from '../lib/flags.js';
 
 const URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -67,7 +68,7 @@ export const live = {
       }
       throw new Error(error.message);
     }
-    return data;
+    return hideWild(data);
   },
   async runAction(fn, args) {
     const v = await live.rpc(fn, args);

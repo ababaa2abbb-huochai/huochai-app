@@ -15,8 +15,8 @@ function row(label: string, value: string, bold = false) {
   return {
     type: 'box', layout: 'baseline', spacing: 'md',
     contents: [
-      { type: 'text', text: label, size: 'sm', color: '#6B645D', flex: 2 },
-      { type: 'text', text: value, size: 'sm', color: '#1F1D1B', flex: 6, wrap: true, weight: bold ? 'bold' : 'regular' },
+      { type: 'text', text: label, size: 'sm', color: '#6B5D4B', flex: 2 },
+      { type: 'text', text: value, size: 'sm', color: '#433C35', flex: 6, wrap: true, weight: bold ? 'bold' : 'regular' },
     ],
   };
 }
@@ -28,7 +28,7 @@ function inviteMessage(p: Record<string, any>) {
     contents: {
       type: 'bubble',
       header: {
-        type: 'box', layout: 'vertical', backgroundColor: '#C2410C', paddingAll: '16px',
+        type: 'box', layout: 'vertical', backgroundColor: '#9E5833', paddingAll: '16px',
         contents: [{ type: 'text', text: `${p.owner_name} 想邀你出班`, color: '#FFFFFF', weight: 'bold', size: 'md' }],
       },
       body: {
@@ -44,7 +44,7 @@ function inviteMessage(p: Record<string, any>) {
       footer: {
         type: 'box', layout: 'vertical', spacing: 'sm',
         contents: [
-          { type: 'button', style: 'primary', color: '#C2410C',
+          { type: 'button', style: 'primary', color: '#9E5833',
             action: { type: 'postback', label: '確認出班', data: `respond:${p.assignment_id}:yes`, displayText: '確認出班' } },
           { type: 'button', style: 'secondary',
             action: { type: 'postback', label: '婉拒', data: `respond:${p.assignment_id}:no`, displayText: '婉拒' } },

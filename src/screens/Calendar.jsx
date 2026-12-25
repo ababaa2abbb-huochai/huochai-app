@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { useApp, useData, Icon, ICONS, Avatar } from '../ui.jsx';
+import { WILD } from '../lib/flags.js';
 import { monthStart, addMonths, monthTitle, parseDay, mdw } from '../lib/text.js';
 
 const HEAT = [
@@ -66,7 +67,7 @@ export function Calendar() {
       </div>
       <p class="legend" style="padding-top:8px">
         <span><i style="background:var(--ink);border-radius:4px;width:8px;height:8px" />我有空</span>
-        <span><i style="background:var(--wild-line);border-radius:4px;width:8px;height:8px" />我野放</span>
+        {WILD && <span><i style="background:var(--wild-line);border-radius:4px;width:8px;height:8px" />我野放</span>}
         <span><i style="background:#fff;box-shadow:0 0 0 2px var(--ink);border-radius:4px;width:8px;height:8px" />我有班</span>
       </p>
 

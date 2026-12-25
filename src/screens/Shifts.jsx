@@ -1,3 +1,4 @@
+import { WILD } from '../lib/flags.js';
 import { useState } from 'preact/hooks';
 import { useApp, useData, useAction, Sheet, Flame } from '../ui.jsx';
 import { REASONS, mdw, remaining, twTime, twDay, parseDay } from '../lib/text.js';
@@ -28,7 +29,7 @@ function InviteCard({ x }) {
   const evening = twDay(x.deadline) === twDay(now) && twTime(x.deadline) >= '18:00' && twTime(now) < '18:00';
   let status;
   if (!left || x.overdue) status = '已過回覆時間，但還沒額滿，現在確認仍然有效';
-  else if (evening) status = `你今天在忙（出班中或野放），倒數到 18:00 才開始・${twTime(x.deadline)} 前回覆`;
+  else if (evening) status = `${WILD ? '你今天在忙（出班中或野放），' : ''}倒數到 18:00 才開始・${twTime(x.deadline)} 前回覆`;
   else status = `請在 ${left} 內回覆`;
   return (
     <article class="card">

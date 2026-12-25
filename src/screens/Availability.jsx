@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'preact/hooks';
 import { useApp, useData, Icon, ICONS, Leaf } from '../ui.jsx';
 import { monthStart, addMonths, monthTitle, parseDay, daysInMonth, mdw, errorText } from '../lib/text.js';
+import { WILD } from '../lib/flags.js';
 
-const NEXT = { none: 'free', free: 'wild', wild: 'none' };
+const NEXT = { none: 'free', free: WILD ? 'wild' : 'none', wild: 'none' };
 const LABEL = { none: '沒空', free: '有空', wild: '野放' };
 
 export function Availability() {
@@ -78,13 +79,13 @@ export function Availability() {
         <div class="row" style="gap:14px;font-size:12px">
           <span class="row" style="gap:5px"><i class="avail-cell" style="width:14px;height:14px;border-radius:4px;display:inline-block" />沒空</span>
           <span class="row" style="gap:5px"><i class="avail-cell free" style="width:14px;height:14px;border-radius:4px;display:inline-block" />有空</span>
-          <span class="row" style="gap:5px"><i class="avail-cell wild" style="width:14px;height:14px;border-radius:4px;display:inline-block" />野放</span>
+          {WILD && <span class="row" style="gap:5px"><i class="avail-cell wild" style="width:14px;height:14px;border-radius:4px;display:inline-block" />野放</span>}
           <span style="margin-left:auto" class="row">
             <button class="btn sm" onClick={copyLast}>沿用上月習慣</button>
             <button class="btn sm" onClick={clear}>清除</button>
           </span>
         </div>
-        <p class="note">點一下切換：沒空 → 有空 → 野放。野放＝這天在別處工作或出去玩，不太能看手機。改了就會存，不用按送出。</p>
+        <p class="note">{WILD ? '點一下切換：沒空 → 有空 → 野放。野放＝這天在別處工作或出去玩，不太能看手機。改了就會存，不用按送出。' : '點一下切換有空、沒空。改了就會存，不用按送出。'}</p>
       </div>
       <div class="week" style="margin-top:10px" aria-hidden="true">{['日', '一', '二', '三', '四', '五', '六'].map((w) => <span>{w}</span>)}</div>
       <div class="grid">
@@ -103,10 +104,10 @@ export function Availability() {
         })}
       </div>
       <div class="pad" style="margin-top:14px">
-        <p class="note">野放的日子，月曆上其他夥伴看到的是「沒空」；邀請你的火柴看得到你在野放，知道你為什麼晚回。這天收到邀請，倒數會等到 18:00 才開始。</p>
+        {WILD && <p class="note">野放的日子，月曆上其他夥伴看到的是「沒空」；邀請你的火柴看得到你在野放，知道你為什麼晚回。這天收到邀請，倒數會等到 18:00 才開始。</p>}
         <div class="row" style="gap:16px;margin-top:12px">
           <span>有空 <b style="font-size:22px">{free}</b> 天</span>
-          <span style="color:#5A632E">野放 {wild} 天</span>
+          {WILD && <span style="color:#5A632E">野放 {wild} 天</span>}
         </div>
       </div>
     </div>
