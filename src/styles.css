@@ -1,8 +1,8 @@
 :root {
   --ink: #433C35;
   --muted: #6B5D4B;
-  --line: #D8CDBA;
-  --soft: #E8E0D2;
+  --line: #CDC1AC;
+  --soft: #F4EFE6;
   --paper: #F4EFE6;
   --field: #FFFCF7;
   --top: #5D5241;
@@ -13,10 +13,10 @@
   --wild: #CDD3A8;
   --wild-line: #6C763A;
   --wild-ink: #3A4120;
-  --heat0: #E8E0D2;
-  --heat1: #F0D9BE;
-  --heat2: #E0AF82;
-  --heat3: #C98556;
+  --heat0: #F4EFE6;
+  --heat1: #F2CF9E;
+  --heat2: #DDA06C;
+  --heat3: #C67F50;
   --heat4: #8B462F;
   --ok: #433C35;
   --radius: 4px;
@@ -191,3 +191,11 @@ h1.page, h2 { letter-spacing: 0.04em; }
 .main .top { background: var(--top); color: #fff; padding-top: 8px; padding-bottom: 8px; margin-bottom: 12px; }
 .main .top .icon-btn { color: var(--mus); }
 .main .top .icon-btn:hover { background: rgba(255, 255, 255, 0.1); }
+
+/* 亞麻底：和掌櫃、染坊同一塊布。做成一小張靜態圖重複鋪，不即時運算，手機捲動不吃力。
+   只鋪在最底層和頂部；月曆格子、卡片、輸入框、底部導覽維持乾淨的素面。 */
+html, body, .app, .loading { background: #E8E0D2 url("./linen-l.webp") 0 0 / 240px 240px; }
+.app > header.top, .main .top { background: var(--top) url("./linen-d.webp") 0 0 / 240px 240px; }
+.section { border-top: 1px solid var(--line); }
+.main .link, .main .tabs button[aria-selected="true"], .main .btn.outline { color: var(--match-deep); }
+.cell.past { opacity: 0.55; }
